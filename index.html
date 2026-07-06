@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ахорун · Финал ЧМ — 3D-макет v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel:rgba(10,16,36,.88); --panel2:rgba(16,24,50,.92);
+    --red:#e4001e; --red-soft:#ff3a4e; --gold:#f5b53f;
+    --ink:#eef2fa; --muted:#93a0c2; --line:rgba(148,163,210,.18);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#070c1e;font-family:'Inter',system-ui,sans-serif;color:var(--ink)}
+  #scene{position:fixed;inset:0}
+  canvas{display:block;touch-action:none}
+  #sidebar{position:fixed;top:12px;left:12px;bottom:12px;width:300px;z-index:10;
+    background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;
+    display:flex;flex-direction:column;overflow:hidden;transition:transform .3s ease}
+  #sidebar.hidden{transform:translateX(-330px)}
+  #sbHead{padding:16px 16px 12px;border-bottom:1px solid var(--line);
+    background:linear-gradient(135deg,rgba(228,0,30,.22),rgba(10,17,40,0) 60%)}
+  #sbHead .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--red-soft);font-weight:700}
+  #sbHead h1{font-family:'Russo One',sans-serif;font-size:19px;line-height:1.25;margin-top:4px;font-weight:400}
+  #sbHead .sub{font-size:11px;color:var(--muted);margin-top:4px}
+  #stats{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .stat{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center}
+  .stat b{font-family:'Russo One',sans-serif;font-weight:400;font-size:15px;display:block}
+  .stat span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  #sbBody{flex:1;overflow-y:auto;padding:10px 12px 14px;scrollbar-width:thin;scrollbar-color:#31406e transparent}
+  details{margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow:hidden}
+  summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:8px;user-select:none}
+  summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .2s}
+  details:not([open]) summary::after{transform:rotate(-90deg)}
+  .zoneItem{display:flex;gap:9px;align-items:center;padding:7px 12px;cursor:pointer;font-size:12px;border-top:1px solid rgba(148,163,210,.08)}
+  .zoneItem:hover{background:rgba(228,0,30,.12)}
+  .zoneItem .dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
+  .zoneItem .tm{margin-left:auto;font-size:9.5px;color:var(--muted);white-space:nowrap}
+  #palette{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px 12px}
+  .palBtn{background:rgba(228,0,30,.08);border:1px solid rgba(228,0,30,.3);color:var(--ink);
+    border-radius:9px;padding:8px 6px;font-size:11.5px;cursor:pointer;font-weight:600;
+    display:flex;align-items:center;gap:6px;justify-content:center;transition:all .15s}
+  .palBtn:hover{background:rgba(228,0,30,.22);border-color:var(--red-soft)}
+  .palBtn.active{background:var(--red);border-color:var(--red)}
+  #layers label{display:flex;gap:8px;align-items:center;padding:7px 12px;font-size:12px;cursor:pointer;border-top:1px solid rgba(148,163,210,.08)}
+  #layers input{accent-color:#e4001e}
+  #hints{padding:10px 12px;font-size:10.5px;color:var(--muted);line-height:1.55}
+  #hints b{color:var(--ink)}
+  #selPanel{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:11;
+    background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--gold);
+    border-radius:14px;padding:10px 14px;display:none;align-items:center;gap:10px}
+  #selPanel.on{display:flex}
+  #selName{font-weight:700;font-size:12.5px;margin-right:4px}
+  .ctrlBtn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:9px;
+    padding:7px 11px;font-size:13px;cursor:pointer;font-weight:700}
+  .ctrlBtn:hover{border-color:var(--gold)}
+  .ctrlBtn.danger{border-color:rgba(228,0,30,.5);color:var(--red-soft)}
+  #infoCard{position:fixed;right:14px;bottom:14px;width:290px;z-index:10;display:none;
+    background:var(--panel);backdrop-filter:blur(12px);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  #infoCard.on{display:block}
+  #icHead{padding:11px 14px;display:flex;align-items:center;gap:9px;font-family:'Russo One',sans-serif;font-size:14px}
+  #icClose{margin-left:auto;cursor:pointer;color:var(--muted);font-size:16px;font-family:'Inter'}
+  #icBody{padding:0 14px 12px;font-size:12px;line-height:1.6;color:#cdd6ee}
+  #icTime{display:inline-block;margin-top:8px;font-size:10px;background:rgba(245,181,63,.14);
+    border:1px solid rgba(245,181,63,.4);color:var(--gold);border-radius:99px;padding:3px 9px;font-weight:700}
+  #sbToggle{position:fixed;top:18px;left:18px;z-index:12;display:none;background:var(--panel);
+    border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:14px}
+  #placingTip{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:11;display:none;
+    background:var(--red);color:#fff;border-radius:99px;padding:7px 16px;font-size:12px;font-weight:700}
+  #placingTip.on{display:block}
+  @media(max-width:760px){#sidebar{width:min(300px,86vw)}#sbToggle{display:block}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<div id="sidebar">
+  <div id="sbHead">
+    <div class="eyebrow">ФФТ × Coca-Cola</div>
+    <h1>Финал ЧМ · амфитеатр «Ахорун»</h1>
+    <div class="sub">Душанбе · по реальной архитектуре площадки</div>
+  </div>
+  <div id="stats">
+    <div class="stat"><b id="seatCount">—</b><span>партер</span></div>
+    <div class="stat"><b>10</b><span>VIP</span></div>
+    <div class="stat"><b id="zoneCount">—</b><span>зон</span></div>
+  </div>
+  <div id="sbBody">
+    <details open><summary>🗺 Зоны и программа</summary><div id="zoneList"></div><button class="ctrlBtn" id="tourBtn" style="margin:8px 12px 12px;width:calc(100% - 24px)">▶️ Автопрезентация</button></details>
+    <details><summary>➕ Добавить объекты</summary><div id="palette"></div></details>
+    <details><summary>🧭 Слои карты</summary><div id="layers"></div></details>
+    <details><summary>🎮 Управление</summary>
+      <div id="hints">
+        <b>Вращение</b> — левая кнопка / палец<br>
+        <b>Зум</b> — колесо / щипок · <b>Сдвиг</b> — правая кнопка<br>
+        <b>Двойной клик по земле</b> — вращать вокруг этой точки<br>
+        <b>W A S D / стрелки</b> — перемещение камеры<br>
+        <b>Переместить объект</b> — кликните и тяните<br>
+        <b>Q / E</b> — вращать выбранный · <b>Delete</b> — удалить<br>
+        <b>Ctrl+клик</b> при размещении — поставить серию<br>
+        <b>Esc</b> — отмена / снять выбор
+      </div>
+      <button class="ctrlBtn" id="camReset" style="margin:0 12px 8px;width:calc(100% - 24px)">🎯 Сбросить камеру</button>
+      <button class="ctrlBtn" id="layoutReset" style="margin:0 12px 12px;width:calc(100% - 24px)">♻️ Сбросить сохранённый макет</button>
+    </details>
+  </div>
+</div>
+<button id="sbToggle">☰</button>
+<div id="placingTip">Кликните на площадку, чтобы поставить объект · Esc — отмена</div>
+<div id="selPanel">
+  <span id="selName">Объект</span>
+  <button class="ctrlBtn" id="rotL">⟲</button>
+  <button class="ctrlBtn" id="rotR">⟳</button>
+  <button class="ctrlBtn" id="dupBtn">⧉</button>
+  <button class="ctrlBtn danger" id="delBtn">✕</button>
+</div>
+<div id="infoCard">
+  <div id="icHead"><span id="icIcon"></span><span id="icTitle"></span><span id="icClose">✕</span></div>
+  <div id="icBody"><span id="icDesc"></span><br><span id="icTime"></span></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const D2R=Math.PI/180;
+const container=document.getElementById('scene');
+
+/* ============ RENDERER / SCENE / CAMERA ============ */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+container.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a1030);
+scene.fog=new THREE.Fog(0x0a1030,150,460);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.5,1300);
+const orbit={target:new THREE.Vector3(0,4,0),r:160,theta:0.95,phi:0.95};
+function applyOrbit(){
+  const t=orbit;
+  camera.position.set(
+    t.target.x+t.r*Math.sin(t.phi)*Math.cos(t.theta),
+    t.target.y+t.r*Math.cos(t.phi),
+    t.target.z+t.r*Math.sin(t.phi)*Math.sin(t.theta));
+  camera.lookAt(t.target);
+}
+applyOrbit();
+
+/* ============ LIGHTS / SKY ============ */
+scene.add(new THREE.HemisphereLight(0x3a4d85,0x0b1a10,0.85));
+const moon=new THREE.DirectionalLight(0x8fa0e8,0.4);
+moon.position.set(-70,110,-40);scene.add(moon);
+const screenGlow=new THREE.PointLight(0x9fd4ff,0.9,80,2);
+screenGlow.position.set(0,8,-34);scene.add(screenGlow);
+const plazaLight=new THREE.PointLight(0xffd9a0,0.7,90,2);
+plazaLight.position.set(0,20,0);scene.add(plazaLight);
+const alleyLight=new THREE.PointLight(0xffd9a0,0.55,80,2);
+alleyLight.position.set(0,10,66);scene.add(alleyLight);
+(function stars(){
+  const n=450,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,e=Math.random()*Math.PI*0.45+0.08,R=420;
+    pos[i*3]=R*Math.cos(e)*Math.cos(a);pos[i*3+1]=R*Math.sin(e);pos[i*3+2]=R*Math.cos(e)*Math.sin(a);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfe0ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:.75})));
+})();
+
+/* ============ HELPERS ============ */
+function M(c,o){return new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));}
+function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}
+function cyl(rt,rb,h,m,s){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s||14),m);}
+/* угловая конвенция: pos(th)=(r·cosθ, y, −r·sinθ); сцена на севере θ=90°, вход на юге θ=270° */
+function P(r,thDeg){const a=thDeg*D2R;return{x:r*Math.cos(a),z:-r*Math.sin(a)};}
+function yawToCenter(thDeg){const a=thDeg*D2R;return Math.atan2(-Math.cos(a),Math.sin(a));}
+function ringGeo(rIn,rOut,h,a0,a1){
+  const s=new THREE.Shape();
+  s.absarc(0,0,rOut,a0*D2R,a1*D2R,false);
+  s.absarc(0,0,rIn,a1*D2R,a0*D2R,true);
+  const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:64});
+  g.rotateX(-Math.PI/2);return g;
+}
+function partialCyl(r,h,a0,a1,mat,doubleSide){
+  const g=new THREE.CylinderGeometry(r,r,h,64,1,true,(a0+90)*D2R,(a1-a0)*D2R);
+  const m=mat.clone();if(doubleSide!==false)m.side=THREE.DoubleSide;
+  return new THREE.Mesh(g,m);
+}
+function railArc(r,y,a0,a1,color){
+  const g=new THREE.TorusGeometry(r,0.06,8,96,(a1-a0)*D2R);
+  g.rotateX(-Math.PI/2);
+  const t=new THREE.Mesh(g,M(color||0xb9c2d4));
+  t.rotation.y=a0*D2R;t.position.y=y;return t;
+}
+function makeLabel(text,accent,worldH){
+  const c=document.createElement('canvas'),x=c.getContext('2d');
+  x.font='400 58px "Russo One","Arial"';
+  const w=Math.ceil(x.measureText(text).width)+70;
+  c.width=w;c.height=110;
+  x.font='400 58px "Russo One","Arial"';
+  x.fillStyle='rgba(9,13,30,.9)';
+  const r=26;x.beginPath();
+  x.moveTo(r,4);x.lineTo(w-r,4);x.quadraticCurveTo(w-4,4,w-4,4+r);x.lineTo(w-4,106-r);
+  x.quadraticCurveTo(w-4,106,w-r,106);x.lineTo(r,106);x.quadraticCurveTo(4,106,4,106-r);
+  x.lineTo(4,4+r);x.quadraticCurveTo(4,4,r,4);x.closePath();x.fill();
+  x.lineWidth=5;x.strokeStyle=accent;x.stroke();
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,58);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+  sp.renderOrder=999;const H=worldH||4.2;sp.scale.set(H*w/110,H,1);
+  return sp;
+}
+/* реестр перемещаемых объектов карты */
+const movables=[];let presetSeq=0;const deletedPis=new Set();
+function place(obj,x,z,ry,name,y){
+  obj.position.set(x,y||0,z);
+  if(ry)obj.rotation.y=ry;
+  obj.userData={movable:true,type:(obj.userData&&obj.userData.type)||'preset',name:name||'Объект',pi:presetSeq++};
+  scene.add(obj);movables.push(obj);return obj;
+}
+
+/* ============ ГРУНТ / ДВОРЫ ============ */
+const ground=new THREE.Mesh(new THREE.CircleGeometry(180,64),M(0x143220));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+const apron=new THREE.Mesh(new THREE.RingGeometry(48,62,64),M(0x8f8371));
+apron.rotation.x=-Math.PI/2;apron.position.y=0.02;scene.add(apron);
+/* внутренняя площадь — терракотовая плитка */
+const plaza=new THREE.Mesh(new THREE.CircleGeometry(34.6,64),M(0xb3876a));
+plaza.rotation.x=-Math.PI/2;plaza.position.y=0.03;scene.add(plaza);
+/* со стороны проспекта входа нет — только короткая парковая дорожка от южного павильона */
+const path1=box(5,0.06,16,M(0xcdb8a5));path1.position.y=0.04;
+place(path1,0,52,0,'Дорожка от южного павильона');
+/* главный пешеходный подход — с ул. Хабиба Ахрори (восток) */
+const path2=box(8,0.06,48,M(0xc39a8b));path2.position.y=0.04;
+place(path2,64,4,Math.PI/2,'Восточная аллея (главный подход)');
+/* дорожка перголы (запад) */
+const path3=box(44,0.06,6,M(0xcdb8a5));path3.position.y=0.04;
+place(path3,-72,9,0,'Дорожка перголы');
+
+/* ============ РОТОНДА (по фото) ============ */
+const CREAM=M(0xd9cfae), CREAM2=M(0xe6dfc4), COLW=M(0xe9e4d4),
+      CURT=M(0x4a3230), PINK=M(0xd8c4bc), TILE=M(0xcbb59a);
+const STAGE_A0=60, STAGE_A1=120;       /* сектор сцены */
+const RING_A0=120, RING_A1=420;        /* остальное кольцо */
+
+/* внешняя стена (полный круг) и корона */
+const outerWall=partialCyl(47,10.8,0,360,CREAM);outerWall.position.y=5.4;scene.add(outerWall);
+const crown=partialCyl(45.2,4.8,0,360,CREAM2);crown.position.y=13.4;scene.add(crown);
+/* карниз-кольцо и верхний борт */
+const cornice=new THREE.Mesh(ringGeo(38,48.6,0.7,0,360),CREAM2);cornice.position.y=10.8;scene.add(cornice);
+const topcap=new THREE.Mesh(ringGeo(44.6,48.6,0.5,0,360),CREAM2);topcap.position.y=15.8;scene.add(topcap);
+/* пилястры короны */
+(function(){
+  const g=new THREE.BoxGeometry(0.55,4.4,0.3);
+  const n=30,inst=new THREE.InstancedMesh(g,COLW,n);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1);
+  for(let i=0;i<n;i++){
+    const th=i*12,p=P(44.75,th);
+    e.set(0,yawToCenter(th),0);q.setFromEuler(e);
+    m.compose(new THREE.Vector3(p.x,13.4,p.z),q,s);inst.setMatrixAt(i,m);
+  }
+  scene.add(inst);
+})();
+/* галерея 2-го яруса */
+const gallery=new THREE.Mesh(ringGeo(39.6,47.4,0.55,RING_A0,RING_A1),M(0xc9bfa4));
+gallery.position.y=5.8;scene.add(gallery);
+scene.add(railArc(40.2,7.15,RING_A0,RING_A1));
+scene.add(railArc(40.2,6.7,RING_A0,RING_A1));
+/* колонны двух ярусов (instanced) */
+(function(){
+  const geo=new THREE.CylinderGeometry(0.42,0.48,4.5,10);
+  const capG=new THREE.BoxGeometry(1.15,0.28,1.15);
+  const list=[];
+  for(let th=RING_A0;th<=RING_A1;th+=7.5){
+    list.push({th,y:3.55});list.push({th,y:8.55});
+  }
+  const inst=new THREE.InstancedMesh(geo,COLW,list.length);
+  const caps=new THREE.InstancedMesh(capG,COLW,list.length);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(1,1,1);
+  q.identity();
+  list.forEach((c,i)=>{
+    const p=P(41.5,c.th);
+    m.compose(new THREE.Vector3(p.x,c.y,p.z),q,s);inst.setMatrixAt(i,m);
+    m.compose(new THREE.Vector3(p.x,c.y+2.35,p.z),q,s);caps.setMatrixAt(i,m);
+  });
+  scene.add(inst,caps);
+})();
+/* арочные ниши с бордовыми шторами, два яруса */
+(function(){
+  for(let th=RING_A0+7.5;th<RING_A1;th+=15){
+    const yaw=yawToCenter(th);
+    [[3.2,3.8,1.6,3.0,5.0],[3.0,3.2,1.5,7.9,9.6]].forEach(cfg=>{
+      const[w,h,ar,yc,ya]=cfg;
+      const p=P(46.2,th);
+      const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),CURT);
+      pl.position.set(p.x,yc,p.z);pl.rotation.y=yaw;scene.add(pl);
+      const arc=new THREE.Mesh(new THREE.CircleGeometry(ar,18,0,Math.PI),CURT);
+      arc.position.set(p.x,yc+h/2,p.z);arc.rotation.y=yaw;scene.add(arc);
+    });
+  }
+})();
+/* приподнятый обход с парапетом, перилами и оранжевым рядом */
+const walkway=new THREE.Mesh(ringGeo(34.5,40,1.3,RING_A0,RING_A1),TILE);scene.add(walkway);
+const PAR_SEGS=[[125,175],[185,262],[278,353],[367,415]]; /* разрывы: запад, вход, восток */
+PAR_SEGS.forEach(sg=>{
+  const w=new THREE.Mesh(ringGeo(34.3,34.9,2.4,sg[0],sg[1]),PINK);scene.add(w);
+  scene.add(railArc(34.6,2.85,sg[0],sg[1]));
+});
+/* нижняя часть 2-го яруса полностью оббита баннером Coca-Cola */
+PAR_SEGS.forEach(sg=>{
+  const band=partialCyl(34.22,2.1,sg[0],sg[1],M(0xe4001e),true);
+  band.position.y=1.25;scene.add(band);
+  const wave=partialCyl(34.18,0.32,sg[0],sg[1],M(0xffffff),true);
+  wave.position.y=1.55;scene.add(wave);
+});
+/* красная лента по фасаду плиты галереи */
+const gband=partialCyl(39.7,0.55,RING_A0,RING_A1,M(0xe4001e),true);
+gband.position.y=6.05;scene.add(gband);
+/* баннеры на перилах галереи 2-го яруса */
+[140,200,340,400].forEach(th=>{
+  const p=P(40.15,th);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(6,1.05),M(0xe4001e,{side:THREE.DoubleSide}));
+  b.position.set(p.x,6.65,p.z);b.rotation.y=yawToCenter(th);scene.add(b);
+  const st2=new THREE.Mesh(new THREE.PlaneGeometry(6,0.2),M(0xffffff,{side:THREE.DoubleSide}));
+  st2.position.set(p.x*0.998,6.65,p.z*0.998);st2.rotation.y=b.rotation.y;st2.rotation.z=-0.08;scene.add(st2);
+});
+/* ступени: вход (юг) и два боковых прохода */
+function stepsGroup(w){
+  const g=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const s=box(w,0.44,1.05,TILE);
+    s.position.set(0,0.22+i*0.43,-i*0.95);
+    g.add(s);
+  }
+  return g;
+}
+place(stepsGroup(8),0,32.8,0,'Ступени главного входа');
+place(stepsGroup(6),-32.9,0,-Math.PI/2,'Ступени западного прохода');
+place(stepsGroup(6),32.9,0,Math.PI/2,'Ступени восточного прохода');
+
+/* ============ СЦЕНА (север) ============ */
+(function(){
+  /* нижний полукруглый подиум */
+  const apr=new THREE.Mesh(new THREE.CylinderGeometry(10.5,10.5,1.4,48,1,false,(180+90)*D2R,Math.PI),TILE);
+  apr.position.set(0,0.7,-30);scene.add(apr);
+  const aprTop=new THREE.Mesh(new THREE.CircleGeometry(10.5,48,180*D2R,Math.PI),TILE);
+  aprTop.rotation.x=-Math.PI/2;aprTop.position.set(0,1.41,-30);scene.add(aprTop);
+  /* верхняя сцена с тёмным задником */
+  const st=box(19,3.4,9,M(0xcfc2a6));st.position.set(0,1.7,-38.5);scene.add(st);
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(15.5,7.5),M(0x1c2b26));
+  back.position.set(0,7,-42.6);scene.add(back);
+  const val=box(17.5,1.7,0.9,M(0x35241f));val.position.set(0,9.4,-41.9);scene.add(val);
+  /* колонны портала сцены */
+  [-8.8,-3,3,8.8].forEach(x=>{
+    const c=cyl(0.42,0.48,9.4,COLW,10);c.position.set(x,4.7,-42.9);scene.add(c);
+  });
+  /* лестницы с белыми балюстрадами */
+  [-1,1].forEach(side=>{
+    const st1=box(2.6,0.3,6.4,TILE);
+    st1.position.set(side*7.2,2.4,-36.4);st1.rotation.x=-side*0; st1.rotation.z=0;
+    st1.rotation.x=0.32;scene.add(st1);
+    const bal=box(0.18,0.9,6.6,M(0xf3efe6));
+    bal.position.set(side*8.6,3.1,-36.4);bal.rotation.x=0.32;scene.add(bal);
+    const bal2=bal.clone();bal2.position.x=side*5.8;scene.add(bal2);
+  });
+  /* LED-экран стоит на сцене на несущей раме */
+  const scrBase=box(13.6,0.8,1.6,M(0x141a2c));scrBase.position.set(0,3.8,-40.2);scene.add(scrBase);
+  const leg1=box(0.5,1.2,1.2,M(0x141a2c));leg1.position.set(-5.8,4.0,-40.2);scene.add(leg1);
+  const leg2=leg1.clone();leg2.position.x=5.8;scene.add(leg2);
+  const frame=box(13.4,7.3,0.6,M(0x1c2440));frame.position.set(0,8.0,-40.2);scene.add(frame);
+})();
+/* анимированная текстура экрана */
+const sc=document.createElement('canvas');sc.width=1024;sc.height=480;
+const sctx=sc.getContext('2d');
+const screenTex=new THREE.CanvasTexture(sc);let tickX=0;
+function drawScreen(){
+  const w=1024,h=480,g=sctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#0b1e4d');g.addColorStop(1,'#071233');
+  sctx.fillStyle=g;sctx.fillRect(0,0,w,h);
+  sctx.textAlign='center';sctx.fillStyle='#fff';
+  sctx.font='400 96px "Russo One",Arial';sctx.fillText('ФИНАЛ ЧМ · 2026',w/2,190);
+  sctx.fillStyle='#9fd4ff';sctx.font='700 44px Inter,Arial';
+  sctx.fillText('LIVE  ·  ФФТ × Coca-Cola',w/2,280);
+  sctx.fillStyle='#e4001e';sctx.fillRect(0,h-90,w,90);
+  sctx.fillStyle='#fff';sctx.font='700 46px Inter,Arial';sctx.textAlign='left';
+  const msg='ДОБРО ПОЖАЛОВАТЬ  ·  ВИКТОРИНА В ПЕРЕРЫВЕ  ·  РОЗЫГРЫШ ПРИЗОВ  ·  ';
+  const tw=sctx.measureText(msg).width;
+  for(let x=-(tickX%tw);x<w;x+=tw)sctx.fillText(msg,x,h-30);
+  screenTex.needsUpdate=true;
+}
+const screenMesh=new THREE.Mesh(new THREE.PlaneGeometry(12.6,6.6),new THREE.MeshBasicMaterial({map:screenTex}));
+screenMesh.position.set(0,8.0,-39.85);scene.add(screenMesh);
+
+/* ============ ВХОДНОЙ ПАВИЛЬОН (перемещаемый) ============ */
+(function(){
+  const g=new THREE.Group();
+  const glass=box(6.5,4.4,2.6,M(0x0e1620));glass.position.set(0,1.3+2.2,2);
+  const canopy=box(10,0.8,6,CREAM2.clone());canopy.position.set(0,6.1,0);
+  const c1=cyl(0.35,0.4,4.6,COLW,10);c1.position.set(-4.2,3.6,-2);
+  const c2=c1.clone();c2.position.x=4.2;
+  g.add(glass,canopy,c1,c2);
+  place(g,0,39.5,0,'Главный вход (павильон)');
+})();
+
+/* ============ КРЕСЛА ============ */
+const stageC={x:0,z:-31};
+const whiteSpots=[];
+const gParterre=new THREE.Group();scene.add(gParterre);
+const gOrange=new THREE.Group();scene.add(gOrange);
+(function(){
+  const AIS=[-42*D2R,0,42*D2R],AH=1.4*D2R,TARGET=1000;
+  function genRows(k){
+    const rows=[];
+    for(let r=10.4;r<=33.0;r+=1.5*k){
+      const row=[],d=(0.8*k)/r;
+      for(let f=-84*D2R;f<=84*D2R;f+=d){
+        if(AIS.some(a=>Math.abs(f-a)<AH))continue;
+        const x=stageC.x+r*Math.sin(f),z=stageC.z+r*Math.cos(f);
+        if(x*x+z*z>32.6*32.6)continue;
+        row.push({x,z,f,yaw:Math.atan2(stageC.x-x,stageC.z-z)});
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+  /* подбираем плотность так, чтобы ровно 1000 кресел заняли весь партер без пустых зон */
+  const cnt=rs=>rs.reduce((s,r)=>s+r.length,0);
+  let k=1.0,rows=genRows(k);
+  while(cnt(rows)>TARGET+40&&k<1.8){k+=0.02;rows=genRows(k);}
+  while(cnt(rows)<TARGET&&k>0.7){k-=0.02;rows=genRows(k);}
+  let left=TARGET;
+  for(const row of rows){
+    if(left<=0)break;
+    if(row.length<=left){row.forEach(p=>whiteSpots.push(p));left-=row.length;}
+    else{
+      row.sort((a,b)=>Math.abs(a.f)-Math.abs(b.f));
+      row.slice(0,left).forEach(p=>whiteSpots.push(p));
+      left=0;
+    }
+  }
+  const n=whiteSpots.length;
+  const shell=new THREE.InstancedMesh(new THREE.BoxGeometry(0.52,0.10,0.5),M(0xf0ece0),n);
+  const backr=new THREE.InstancedMesh(new THREE.BoxGeometry(0.52,0.62,0.09),M(0xe8e2d2),n);
+  const legs=new THREE.InstancedMesh(new THREE.BoxGeometry(0.08,0.42,0.4),M(0x9aa2ae),n);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),
+        v=new THREE.Vector3(),off=new THREE.Vector3();
+  whiteSpots.forEach((p,i)=>{
+    e.set(0,p.yaw,0);q.setFromEuler(e);
+    m.compose(v.set(p.x,0.46,p.z),q,s);shell.setMatrixAt(i,m);
+    off.set(0,0.34,-0.22).applyQuaternion(q);
+    m.compose(v.set(p.x+off.x,0.46+off.y,p.z+off.z),q,s);backr.setMatrixAt(i,m);
+    m.compose(v.set(p.x,0.21,p.z),q,s);legs.setMatrixAt(i,m);
+  });
+  gParterre.add(shell,backr,legs);
+})();
+/* оранжевый ряд по периметру обхода */
+let orangeCount=0;
+(function(){
+  const spots=[];
+  PAR_SEGS.forEach(sg=>{
+    [36.4,37.8].forEach(r=>{           /* второй ярус — 2 ряда */
+      const step=(1.05/r)/D2R;
+      for(let th=sg[0]+1.5;th<=sg[1]-1.5;th+=step){
+        const p=P(r,th);
+        spots.push({x:p.x,z:p.z,yaw:yawToCenter(th)});
+      }
+    });
+  });
+  orangeCount=spots.length;
+  const n=spots.length;
+  const shell=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,0.12,0.48),M(0xd9622b),n);
+  const backr=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,0.6,0.09),M(0xc4531f),n);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),
+        v=new THREE.Vector3(),off=new THREE.Vector3();
+  spots.forEach((p,i)=>{
+    e.set(0,p.yaw,0);q.setFromEuler(e);
+    m.compose(v.set(p.x,1.75,p.z),q,s);shell.setMatrixAt(i,m);
+    off.set(0,0.33,-0.21).applyQuaternion(q);
+    m.compose(v.set(p.x+off.x,1.75+off.y,p.z+off.z),q,s);backr.setMatrixAt(i,m);
+  });
+  gOrange.add(shell,backr);
+})();
+document.getElementById('seatCount').textContent=whiteSpots.length;
+
+/* ============ VIP на галерее 2-го яруса (юг) ============ */
+(function(){
+  const g=new THREE.Group();
+  for(let i=0;i<10;i++){
+    const sx=(i%5-2)*1.5,sz=43+(i<5?0:1.5);
+    const seat=box(0.85,0.55,0.7,M(0xf5b53f));seat.position.set(sx,6.35+0.55,sz);
+    const back=box(0.85,0.7,0.14,M(0xd99a25));back.position.set(sx,6.35+1.0,sz+0.3);
+    g.add(seat,back);
+  }
+  scene.add(g);
+})();
+
+/* ============ ПЕРГОЛА (запад, по фото) ============ */
+(function(){
+  const beamM=M(0xf0ece2),colM=COLW;
+  for(let x=-92;x<=-54;x+=6.4){
+    [5.8,12.2].forEach(z=>{
+      const c=cyl(0.34,0.4,4,colM,10);c.position.set(x,2,z);scene.add(c);
+      const base=box(1,0.5,1,M(0xb9beca));base.position.set(x,0.25,z);scene.add(base);
+    });
+    const cross=box(0.5,0.32,8.4,beamM);cross.position.set(x,4.35,9);scene.add(cross);
+  }
+  [5.8,12.2].forEach(z=>{
+    const beam=box(42,0.4,0.7,beamM);beam.position.set(-73,4.1,z);scene.add(beam);
+  });
+  /* цветники: красные и жёлтые */
+  const n=90,fl=new THREE.InstancedMesh(new THREE.SphereGeometry(0.16,6,5),M(0xd6382a),n);
+  const fl2=new THREE.InstancedMesh(new THREE.SphereGeometry(0.15,6,5),M(0xe8b31f),n);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(1,1,1);q.identity();
+  for(let i=0;i<n;i++){
+    const x=-92+Math.random()*40;
+    m.compose(new THREE.Vector3(x,0.18,4.2+Math.random()*1.2),q,s);fl.setMatrixAt(i,m);
+    m.compose(new THREE.Vector3(-92+Math.random()*40,0.18,12.6+Math.random()*1.2),q,s);fl2.setMatrixAt(i,m);
+  }
+  scene.add(fl,fl2);
+})();
+
+/* ============ ОКРУЖЕНИЕ: УЛИЦЫ, ЗДАНИЯ, ПАРК (по карте 2ГИС) ============ */
+(function(){
+  const ASPH=M(0x2b2f36),SIDE=M(0x9a938a),PATHM=M(0xcdb8a5);
+  /* проспект Исмоила Сомони (юг) */
+  const ave=box(330,0.06,16,ASPH);ave.position.set(0,0.05,112);scene.add(ave);
+  const sw1=box(330,0.07,4,SIDE);sw1.position.set(0,0.05,102);scene.add(sw1);
+  const sw2=sw1.clone();sw2.position.z=122;scene.add(sw2);
+  (function(){ /* разметка */
+    const n=48,g=new THREE.BoxGeometry(2.6,0.02,0.3);
+    const inst=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xdfe3e8}),n);
+    const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(1,1,1);q.identity();
+    for(let i=0;i<n;i++){m.compose(new THREE.Vector3(-160+i*6.8,0.09,112),q,s);inst.setMatrixAt(i,m);}
+    scene.add(inst);
+  })();
+  /* улица Хабиба Ахрори (восток) */
+  const st=box(13,0.06,230,ASPH);st.position.set(98,0.05,0);scene.add(st);
+  const sw3=box(3.4,0.07,230,SIDE);sw3.position.set(89.5,0.05,0);scene.add(sw3);
+  /* диагональная дорожка к юго-восточному перекрёстку + ступени */
+  const diag=box(5,0.06,74,PATHM);diag.position.y=0.04;
+  place(diag,62,68,0.675,'Диагональная дорожка (ЮВ)');
+  for(let i=0;i<3;i++){
+    const s2=box(5,0.24,0.9,PATHM);
+    s2.position.set(78+i*0.62,0.12+i*0.1,88+i*0.78);s2.rotation.y=0.675;scene.add(s2);
+  }
+  /* сетка парковых дорожек на западе */
+  [[-108,-30],[-108,34]].forEach(p=>{
+    const b=box(78,0.05,3,PATHM);b.position.y=0.04;
+    place(b,p[0],p[1],0,'Парковая дорожка');
+  });
+  const vp=box(3,0.05,66,PATHM);vp.position.y=0.04;
+  place(vp,-108,2,0,'Парковая дорожка');
+  /* дорожка к DEX (северо-восток) */
+  const np=box(5,0.05,34,PATHM);np.position.y=0.04;
+  place(np,56,-52,2.18,'Дорожка к DEX');
+  /* здания */
+  function bld(x,z,w,d,h,c,ry){
+    const b=box(w,h,d,M(c));b.position.set(x,h/2,z);if(ry)b.rotation.y=ry;scene.add(b);
+    const roof=box(w*0.96,0.6,d*0.96,M(0x6d6f78));roof.position.set(x,h+0.3,z);if(ry)roof.rotation.y=ry;scene.add(roof);
+  }
+  bld(76,-52,24,58,20,0xc3c6ce,-0.12);   /* DEX Dushanbe */
+  [-0.12].forEach(()=>{ /* светящиеся окна DEX */
+    for(let k=0;k<4;k++){
+      const w=new THREE.Mesh(new THREE.PlaneGeometry(1.6,16),
+        new THREE.MeshBasicMaterial({color:0x8fb4e8,transparent:true,opacity:0.55}));
+      w.position.set(63.6+k*0.4*0,10,-72+k*13);w.rotation.y=-Math.PI/2-0.12;
+      w.position.x=63.6-(k-1.5)*1.6;scene.add(w);
+    }
+  });
+  bld(86,22,7,10,4.5,0xd8cdb4,0);        /* Шири саодат */
+  bld(86,36,7,9,4,0xcfd8e2,0);           /* Neru */
+  bld(-95,140,42,18,16,0xb9b2a4,0);      /* застройка за проспектом */
+  bld(-32,142,36,20,22,0xc9c2b2,0);
+  bld(34,141,34,18,13,0xb4bcc6,0);
+  bld(96,140,38,20,18,0xc3b9a8,0);
+  const dl=makeLabel('DEX Dushanbe','#6fb6ff',3);dl.position.set(76,23,-52);scene.add(dl);
+  const sl=makeLabel('просп. Исмоила Сомони','#ff8a3d',2.6);sl.position.set(-20,6,112);scene.add(sl);
+  const al=makeLabel('ул. Хабиба Ахрори','#93a0c2',2.4);al.position.set(98,6,40);scene.add(al);
+  /* машины */
+  function car(x,z,c,dir){
+    const g=new THREE.Group();
+    const body=box(3.6,0.85,1.7,M(c));body.position.y=0.75;
+    const cab=box(1.9,0.65,1.5,M(0x1d232e));cab.position.set(-0.2,1.45,0);
+    const l1=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.3),new THREE.MeshBasicMaterial({color:0xffe9b0}));
+    l1.position.set(1.85,0.75,0.5);const l2=l1.clone();l2.position.z=-0.5;
+    g.add(body,cab,l1,l2);
+    g.position.set(x,0.06,z);g.rotation.y=dir?0:Math.PI;scene.add(g);
+  }
+  car(-60,108,0xd6382a,true);car(-10,108,0xe8e2d2,true);car(70,108,0x3a6fb0,true);
+  car(-30,116,0x2f7a3a,false);car(40,116,0xc9a227,false);car(98,60,0xd0d3d8,false);
+  /* деревья парка вокруг ротонды */
+  [[-40,60],[-58,44],[-70,-30],[-52,-52],[-24,-64],[10,-70],[36,-62],[-120,-42],[-126,12],[-118,46],
+   [58,54],[72,46],[24,66],[-36,88],[-28,98],[40,88],[54,72],[-70,72],[-95,-14],[-88,32],
+   [-140,60],[-140,-10],[20,-84],[-10,-88]].forEach(p=>{
+    const t=bTree();t.position.set(p[0],0,p[1]);t.rotation.y=Math.random()*3;
+    const s=0.8+Math.random()*0.6;t.scale.set(s,s,s);scene.add(t);
+  });
+  /* флаги теперь вдоль восточной аллеи (см. расстановку) */
+  /* билборд у проспекта */
+  function bbTex(l1,l2){
+    const c=document.createElement('canvas');c.width=768;c.height=320;const x=c.getContext('2d');
+    x.fillStyle='#e4001e';x.fillRect(0,0,768,320);
+    x.fillStyle='#fff';x.textAlign='center';
+    x.font='400 76px "Russo One",Arial';x.fillText(l1,384,138);
+    x.font='700 40px Inter,Arial';x.fillText(l2,384,222);
+    return new THREE.CanvasTexture(c);
+  }
+  const bb=new THREE.Group();
+  const pnl=new THREE.Mesh(new THREE.PlaneGeometry(11,4.6),
+    new THREE.MeshBasicMaterial({map:bbTex('ФИНАЛ ЧМ · 2026','Амфитеатр «Ахорун» · Coca-Cola × ФФТ'),side:THREE.DoubleSide}));
+  pnl.position.y=5.4;
+  const bp1=cyl(0.18,0.22,3.2,M(0x3a4160),8);bp1.position.set(-3.5,1.6,0);
+  const bp2=bp1.clone();bp2.position.x=3.5;
+  bb.add(pnl,bp1,bp2);
+  place(bb,76,97,0.6,'Билборд Coca-Cola (у перекрёстка)');
+  /* баннеры на фасаде ротонды (южная сторона) */
+  [325,360,395].forEach((th,i)=>{
+    const p=P(47.45,th),yaw=yawToCenter(th)+Math.PI;
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(9,3.4),
+      i===1?new THREE.MeshBasicMaterial({map:bbTex('ФИНАЛ ЧМ','Смотрим вместе · 4 июля')})
+           :M(0xe4001e));
+    pl.position.set(p.x,7.2,p.z);pl.rotation.y=yaw;scene.add(pl);
+    if(i!==1){
+      const st2=new THREE.Mesh(new THREE.PlaneGeometry(9,0.5),M(0xffffff));
+      st2.position.set(p.x*1.002,7.2,p.z*1.002);st2.rotation.y=yaw;st2.rotation.z=-0.1;scene.add(st2);
+    }
+  });
+  /* подсветка проспекта */
+  const aveLight=new THREE.PointLight(0xffd9a0,0.5,90,2);
+  aveLight.position.set(0,12,104);scene.add(aveLight);
+})();
+
+/* ============ ОБЪЕКТЫ-КОНСТРУКТОРЫ ============ */
+function bTable(){
+  const g=new THREE.Group();
+  const top=box(2.4,0.12,1.1,M(0xe4001e));top.position.y=0.95;
+  const cloth=box(2.4,0.8,1.1,M(0xc00019));cloth.position.y=0.5;
+  g.add(top,cloth);return g;
+}
+function bKiosk(color,sign){
+  const g=new THREE.Group();
+  const base=box(3.2,2.5,2.5,M(color));base.position.y=1.25;
+  const counter=box(3.2,0.16,0.7,M(0xf2f2f2));counter.position.set(0,1.15,1.55);
+  const aw=box(3.6,0.14,1.4,M(0xffffff));aw.position.set(0,2.6,1.5);aw.rotation.x=0.28;
+  g.add(base,counter,aw);
+  if(sign){const l=makeLabel(sign,'#'+color.toString(16).padStart(6,'0'),2.2);l.position.y=3.6;g.add(l);}
+  return g;
+}
+function bTent(){
+  const g=new THREE.Group(),pM=M(0xbcc4d8);
+  [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(p=>{
+    const c=cyl(0.06,0.06,2.4,pM,8);c.position.set(p[0],1.2,p[1]);g.add(c);
+  });
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.6,1.3,4),M(0xe4001e));
+  roof.position.y=3.0;roof.rotation.y=Math.PI/4;g.add(roof);return g;
+}
+function bFence(){
+  const g=new THREE.Group(),mm=M(0xc7cede);
+  for(let i=-1;i<=1;i++){const p=cyl(0.05,0.05,1.1,mm,8);p.position.set(i*1.4,0.55,0);g.add(p);}
+  const r1=box(3,0.07,0.07,mm);r1.position.y=1.05;
+  const r2=r1.clone();r2.position.y=0.6;
+  g.add(r1,r2);return g;
+}
+function bVolunteer(){
+  const g=new THREE.Group();
+  const legs=cyl(0.16,0.18,0.55,M(0x22283e),10);legs.position.y=0.28;
+  const body=cyl(0.26,0.24,0.6,M(0xe4001e),10);body.position.y=0.85;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,10),M(0xe8b98d));head.position.y=1.32;
+  const cap=cyl(0.18,0.18,0.09,M(0xe4001e),10);cap.position.y=1.44;
+  g.add(legs,body,head,cap);return g;
+}
+function bBin(){
+  const g=new THREE.Group();
+  const b=cyl(0.34,0.3,0.85,M(0x2f6b45),12);b.position.y=0.43;
+  const rim=cyl(0.37,0.37,0.08,M(0x1e4a2f),12);rim.position.y=0.88;
+  g.add(b,rim);return g;
+}
+function bBanner(){
+  const g=new THREE.Group(),pM=M(0xbcc4d8);
+  const p1=cyl(0.06,0.06,2.6,pM,8);p1.position.set(-1.6,1.3,0);
+  const p2=p1.clone();p2.position.x=1.6;
+  const pn=new THREE.Mesh(new THREE.PlaneGeometry(3.1,1.1),M(0xe4001e,{side:THREE.DoubleSide}));pn.position.y=1.9;
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.18),M(0xffffff,{side:THREE.DoubleSide}));
+  st.position.set(0,1.9,0.01);st.rotation.z=-0.12;
+  g.add(p1,p2,pn,st);return g;
+}
+function bFlag(color){
+  const g=new THREE.Group();
+  const p=cyl(0.05,0.05,3.4,M(0xbcc4d8),8);p.position.y=1.7;
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.85),M(color||0x1c8f4a,{side:THREE.DoubleSide}));
+  f.position.set(0.72,3.0,0);g.add(p,f);return g;
+}
+function bTree(){
+  const g=new THREE.Group();
+  const tr=cyl(0.13,0.2,1.4,M(0x5a4128),8);tr.position.y=0.7;
+  const f1=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8),M(0x2f7a3a));f1.position.y=2.3;
+  const f2=new THREE.Mesh(new THREE.SphereGeometry(0.95,10,8),M(0x35893f));f2.position.set(0.5,3.0,0.3);
+  g.add(tr,f1,f2);return g;
+}
+function bLamp(){
+  const g=new THREE.Group();
+  const pole=cyl(0.07,0.09,3.4,M(0x8a6a2f),8);pole.position.y=1.7;
+  const arm=box(1.1,0.07,0.07,M(0x8a6a2f));arm.position.y=3.25;
+  [-0.5,0.5].forEach(x=>{
+    const lamp=box(0.28,0.4,0.28,new THREE.MeshBasicMaterial({color:0xffe2a0}));
+    lamp.position.set(x,3.05,0);g.add(lamp);
+  });
+  g.add(pole,arm);return g;
+}
+function bBush(){
+  const g=new THREE.Group();
+  [[0,0],[0.4,0.2],[-0.35,0.15]].forEach(p=>{
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.38,8,6),M(0x2c6e35));
+    b.position.set(p[0],0.32,p[1]);g.add(b);
+  });
+  for(let i=0;i<4;i++){
+    const r=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,5),M(0xd6382a));
+    r.position.set(-0.4+Math.random()*0.8,0.55,-0.2+Math.random()*0.4);g.add(r);
+  }
+  return g;
+}
+function bPhotoWall(){
+  const g=new THREE.Group();
+  const wallB=box(6,3.6,0.35,M(0x102a63));wallB.position.y=1.8;
+  const glowT=new THREE.Mesh(new THREE.PlaneGeometry(5.4,0.6),new THREE.MeshBasicMaterial({color:0x9fd4ff}));
+  glowT.position.set(0,3.15,0.2);
+  const ped=box(1.1,1.0,1.1,M(0xf2f2f2));ped.position.set(0,0.5,1.4);
+  const gold=M(0xf5b53f,{emissive:0x7a5410});
+  const tb=cyl(0.42,0.5,0.28,gold,14);tb.position.set(0,1.14,1.4);
+  const stem=cyl(0.1,0.2,0.55,gold,10);stem.position.set(0,1.55,1.4);
+  const cup=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,12),gold);cup.position.set(0,2.05,1.4);
+  g.add(wallB,glowT,ped,tb,stem,cup);return g;
+}
+function bWaterPoint(){
+  const g=bKiosk(0xe4001e,null);
+  for(let i=0;i<3;i++){
+    const bt=cyl(0.22,0.22,0.7,M(0x6fb6ff,{emissive:0x123a66}),10);
+    bt.position.set(-1+i,0.35,1.9);g.add(bt);
+  }
+  const v=bVolunteer();v.position.set(1.9,0,1.6);g.add(v);
+  return g;
+}
+function bWifi(){
+  const g=new THREE.Group();
+  g.add(bKiosk(0x1668e3,null));
+  const mast=cyl(0.07,0.07,3.4,M(0x9db4de),8);mast.position.set(0,4.2,0);g.add(mast);
+  [0.5,0.9,1.3].forEach((r,i)=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.05,8,24,Math.PI),
+      new THREE.MeshBasicMaterial({color:0x6fb6ff,transparent:true,opacity:0.9-i*0.2}));
+    ring.position.set(0,6.0,0);g.add(ring);
+  });
+  return g;
+}
+function bChairRow(color,n){
+  const g=new THREE.Group();
+  const cs=color===0xd9622b?0xc4531f:0xe8e2d2;
+  for(let i=0;i<n;i++){
+    const x=(i-(n-1)/2)*0.85;
+    const sh=box(0.52,0.12,0.5,M(color));sh.position.set(x,0.46,0);
+    const bk=box(0.52,0.6,0.09,M(cs));bk.position.set(x,0.8,-0.22);
+    const lg=box(0.08,0.42,0.4,M(0x9aa2ae));lg.position.set(x,0.21,0);
+    g.add(sh,bk,lg);
+  }
+  return g;
+}
+function bChairArc(color,n){
+  const g=new THREE.Group(),R=9,cs=color===0xd9622b?0xc4531f:0xe8e2d2;
+  for(let i=0;i<n;i++){
+    const a=(i-(n-1)/2)*(0.85/R);
+    const x=Math.sin(a)*R,z=R-Math.cos(a)*R;
+    const c=new THREE.Group();
+    const sh=box(0.52,0.12,0.5,M(color));sh.position.y=0.46;
+    const bk=box(0.52,0.6,0.09,M(cs));bk.position.set(0,0.8,-0.22);
+    const lg=box(0.08,0.42,0.4,M(0x9aa2ae));lg.position.y=0.21;
+    c.add(sh,bk,lg);c.position.set(x,0,z);c.rotation.y=-a;
+    g.add(c);
+  }
+  return g;
+}
+function bPathSeg(l){
+  const g=new THREE.Group();
+  const p=box(4,0.08,l,M(0xc39a8b));p.position.y=0.05;g.add(p);
+  return g;
+}
+function bLawn(){
+  const g=new THREE.Group();
+  const b=box(8,0.05,8,M(0x1b5a33));b.position.y=0.03;g.add(b);
+  return g;
+}
+function bCooler(){
+  const g=new THREE.Group();
+  const b=box(0.7,1.5,0.7,M(0xe4001e));b.position.y=0.75;
+  const d=box(0.55,1.0,0.05,M(0xf5f5f5));d.position.set(0,0.85,0.36);
+  const bt=cyl(0.16,0.16,0.5,M(0x6fb6ff,{emissive:0x123a66}),10);bt.position.y=1.75;
+  g.add(b,d,bt);return g;
+}
+function bWaterTeam(){
+  const g=new THREE.Group();
+  [-1.1,0,1.1].forEach((x,i)=>{const v=bVolunteer();v.position.set(x,0,i===1?0.3:0);g.add(v);});
+  for(let i=0;i<4;i++){
+    const c=box(0.6,0.35,0.4,M(0x2478d6));
+    c.position.set(-0.4+(i%2)*0.7,0.18+Math.floor(i/2)*0.36,-1.1);g.add(c);
+  }
+  const cl=bCooler();cl.position.set(1.7,0,-1);g.add(cl);
+  return g;
+}
+function bRollup(){
+  const g=new THREE.Group();
+  const base=box(0.9,0.08,0.35,M(0x3a4160));base.position.y=0.04;
+  const pn=new THREE.Mesh(new THREE.PlaneGeometry(0.9,2),M(0xe4001e,{side:THREE.DoubleSide}));pn.position.y=1.1;
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.3),M(0xffffff,{side:THREE.DoubleSide}));
+  st.position.set(0,1.35,0.01);st.rotation.z=-0.12;
+  g.add(base,pn,st);return g;
+}
+function bPressWall(){
+  const g=new THREE.Group();
+  const w=box(4.6,2.6,0.18,M(0xe4001e));w.position.y=1.5;
+  const n=12,dots=new THREE.InstancedMesh(new THREE.SphereGeometry(0.09,6,5),M(0xffffff),n);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(1,1,1);q.identity();
+  for(let i=0;i<n;i++){
+    m.compose(new THREE.Vector3(-1.8+(i%4)*1.2,0.7+Math.floor(i/4)*0.8,0.12),q,s);
+    dots.setMatrixAt(i,m);
+  }
+  const f1=box(0.14,2.8,0.14,M(0x3a4160));f1.position.set(-2.2,1.4,-0.1);
+  const f2=f1.clone();f2.position.x=2.2;
+  g.add(w,dots,f1,f2);return g;
+}
+function bFrame(){
+  const g=new THREE.Group(),fm=M(0xf5b53f,{emissive:0x6b4b10});
+  const t=box(3.2,0.16,0.16,fm);t.position.y=2.5;
+  const bm=t.clone();bm.position.y=0.7;
+  const l=box(0.16,1.96,0.16,fm);l.position.set(-1.52,1.6,0);
+  const r=l.clone();r.position.x=1.52;
+  const leg1=box(0.12,0.7,0.5,M(0x3a4160));leg1.position.set(-1.52,0.35,0);
+  const leg2=leg1.clone();leg2.position.x=1.52;
+  g.add(t,bm,l,r,leg1,leg2);return g;
+}
+function bQuiz(){
+  const g=new THREE.Group();
+  const pod=box(1.4,1.1,0.9,M(0xe4001e));pod.position.y=0.55;
+  const pole=cyl(0.06,0.06,1.4,M(0x9db4de),8);pole.position.y=1.8;
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.95),new THREE.MeshBasicMaterial({color:0x2478d6}));
+  scr.position.y=2.6;
+  const qm=makeLabel('Викторина','#6fb6ff',1.6);qm.position.y=3.6;
+  g.add(pod,pole,scr,qm);return g;
+}
+const PALETTE=[
+  {id:'rowW', name:'Ряд белых ×10', icon:'💺',build:()=>bChairRow(0xf0ece0,10)},
+  {id:'arcW', name:'Дуга белых ×12',icon:'💺',build:()=>bChairArc(0xf0ece0,12)},
+  {id:'rowO', name:'Оранж. ряд ×10',icon:'🟧',build:()=>bChairRow(0xd9622b,10)},
+  {id:'chair',name:'Стул',          icon:'🪑',build:()=>bChairRow(0xf0ece0,1)},
+  {id:'path', name:'Дорожка 12 м',  icon:'🛤',build:()=>bPathSeg(12)},
+  {id:'pathL',name:'Дорожка 24 м',  icon:'🛤',build:()=>bPathSeg(24)},
+  {id:'steps',name:'Ступени',       icon:'🪜',build:()=>stepsGroup(6)},
+  {id:'lawn', name:'Газон 8×8',     icon:'🟩',build:bLawn},
+  {id:'rollup',name:'Роллап',       icon:'🪧',build:bRollup},
+  {id:'press', name:'Пресс-волл',   icon:'🟥',build:bPressWall},
+  {id:'frame', name:'Фоторамка',    icon:'🖼',build:bFrame},
+  {id:'cooler',name:'Кулер воды',   icon:'🧊',build:bCooler},
+  {id:'quiz',  name:'Викторина',    icon:'📱',build:bQuiz},
+  {id:'wteam', name:'Волонтёры + вода',icon:'💧',build:bWaterTeam},
+  {id:'table', name:'Стол',       icon:'🟥',build:bTable},
+  {id:'kiosk', name:'Киоск',      icon:'🏪',build:()=>bKiosk(0xe4001e,null)},
+  {id:'tent',  name:'Тент',       icon:'⛺',build:bTent},
+  {id:'fence', name:'Ограждение', icon:'🚧',build:bFence},
+  {id:'vol',   name:'Волонтёр',   icon:'🧍',build:bVolunteer},
+  {id:'banner',name:'Баннер',     icon:'🪧',build:bBanner},
+  {id:'flag',  name:'Флаг',       icon:'🚩',build:bFlag},
+  {id:'bin',   name:'Урна',       icon:'🗑',build:bBin},
+  {id:'tree',  name:'Дерево',     icon:'🌳',build:bTree},
+  {id:'lamp',  name:'Фонарь',     icon:'💡',build:bLamp},
+  {id:'bush',  name:'Куст роз',   icon:'🌹',build:bBush},
+];
+
+/* ============ РАССТАНОВКА ============ */
+/* ВОСТОЧНЫЙ ВХОД (главный, с ул. Хабиба Ахрори) */
+(function(){
+  const g=new THREE.Group();
+  const c1=cyl(0.4,0.4,6,M(0xe4001e),12);c1.position.set(-5.2,3,0);
+  const c2=c1.clone();c2.position.x=5.2;
+  const top=box(11.6,1.2,1.2,M(0xe4001e));top.position.y=6.3;
+  const lb=makeLabel('ВХОД','#ff3a4e',2.6);lb.position.y=8.3;
+  g.add(c1,c2,top,lb);
+  place(g,84,4,Math.PI/2,'Входная арка Coca-Cola');
+})();
+place(bTable(),77,9.6,Math.PI,'Стол — наклейки финалистов');
+place(bTable(),77,-1.6,0,'Стол — наклейки финалистов');
+place(bVolunteer(),77,11,0,'Волонтёр Coca-Cola');
+place(bVolunteer(),77,-3,Math.PI,'Волонтёр Coca-Cola');
+for(let i=0;i<3;i++){
+  place(bFence(),70+i*3.2,8.6,0,'Ограждение');
+  place(bFence(),70+i*3.2,-0.6,0,'Ограждение');
+}
+for(let x=46;x<=84;x+=8){
+  const f1=bFlag(0xe4001e);f1.position.set(x,0,9.4);scene.add(f1);
+  const f2=bFlag(0xffffff);f2.position.set(x+4,0,-1.4);scene.add(f2);
+}
+/* уличный фото-интерактив у входа */
+place(bPhotoWall(),68,18,2.7,'Фотозона — Кубок мира');
+(function(){
+  const g=new THREE.Group();
+  const st=box(3.4,0.5,2.4,M(0x2a3358));st.position.y=0.25;
+  const mic=cyl(0.03,0.03,1.4,M(0xcccccc),8);mic.position.set(0,1.2,0.5);
+  const bd=box(3.4,1.7,0.2,M(0x102a63));bd.position.set(0,1.35,-1.1);
+  g.add(st,mic,bd);
+  place(g,74,21,2.9,'Стенд «Моя первая игра»');
+})();
+place(bFrame(),54,20,2.4,'Фоторамка #ФиналЧМ');
+place(bPressWall(),64,-8,-2.7,'Пресс-волл Coca-Cola × ФФТ');
+place(bRollup(),70,-6,-2.4,'Роллап Coca-Cola');
+place(bRollup(),59,-9.5,-2.9,'Роллап ФФТ');
+place(bBanner(),87,10,1.2,'Баннер Coca-Cola');
+place(bBanner(),87,-2,1.9,'Баннер Coca-Cola');
+place(bBin(),68,9,0,'Урна');place(bBin(),52,-1,0,'Урна');
+place(bTree(),50,20,1,'Дерево');place(bTree(),58,24,2,'Дерево');
+place(bLamp(),60,9.5,0,'Фонарь');place(bLamp(),74,-1.4,0,'Фонарь');
+/* «водопой» — перерыв, а не точка: волонтёры с водой дежурят ЗА боковыми проходами, партер свободен */
+place(bWaterTeam(),-42,0,Math.PI/2,'Волонтёры Coca-Cola — вода (запад)');
+place(bWaterTeam(),40,-9,-Math.PI/2,'Волонтёры Coca-Cola — вода (восток)');
+place(bCooler(),-34.8,-3.6,Math.PI/2,'Кулер с водой (запад)');
+place(bCooler(),34.8,-3.6,-Math.PI/2,'Кулер с водой (восток)');
+/* интерактив внутри чаши */
+place(bQuiz(),24,20,2.4,'Стойка викторины — приложение');
+place(bQuiz(),-24,20,0.8,'Стойка викторины — приложение');
+/* фуд-корт вдоль восточной аллеи */
+place(bKiosk(0xff6900,'Dodo Pizza'),48,13,Math.PI,'Стенд Dodo Pizza');
+place(bKiosk(0xf2b705,'Хотдогер'),56,13,Math.PI,'Стенд Хотдогер');
+place(bKiosk(0x1c8f4a,'Пайкар'),64,13,Math.PI,'Стенд Пайкар');
+place(bWifi(),44,-6,0,'NETS Wi-Fi зона');
+place(bBin(),52,9,0,'Урна');
+
+/* ============ ЗОНЫ ============ */
+const ZONES=[
+ {icon:'🗺',name:'Общий вид',time:'',color:'#93a0c2',
+  desc:'Ротонда «Ахорун»: колоннада в два яруса, второй ярус с двумя рядами оранжевых кресел и сплошной баннерной обшивкой Coca-Cola, партер ровно на 1000 кресел, сцена с LED-экраном. Вокруг — парк с несколькими входами; главный — с ул. Хабиба Ахрори.',
+  cam:[125,85,135],look:[0,5,0]},
+ {icon:'🛣',name:'Подходы к парку',time:'До начала',color:'#ff8a3d',mark:[86,4],
+  desc:'Со стороны проспекта прохода нет — гости заходят через несколько входов парка: главный с ул. Хабиба Ахрори (восток), юго-восточная лестница от перекрёстка, дорожка от DEX на севере и западная сеть аллей. Билборд у перекрёстка ведёт к главному входу.',
+  cam:[135,26,30],look:[80,3,4]},
+ {icon:'🎟',name:'Восточный вход · наклейки',time:'До начала',color:'#ff3a4e',mark:[77,4],
+  desc:'Главный вход с ул. Хабиба Ахрори: арка Coca-Cola, раздача наклеек двух финалистов (PR-акция), ограждения ведут поток мимо фуд-корта к чаше амфитеатра.',
+  cam:[112,16,32],look:[76,3,4]},
+ {icon:'📸',name:'Фотозона и пресс-волл',time:'До начала и в перерыве',color:'#f5b53f',mark:[68,18],
+  desc:'На улице у входа: макет Кубка мира, стенд «Моя первая игра», фоторамка #ФиналЧМ, пресс-волл Coca-Cola × ФФТ и роллапы — весь фото-интерактив до входа в чашу.',
+  cam:[94,14,46],look:[68,2,14]},
+ {icon:'🎁',name:'Розыгрыш призов — на сцене',time:'Концовка',color:'#ff3a4e',
+  desc:'Финал вечера проходит на сцене: ведущий разыгрывает призы Coca-Cola (продукция, мерч, мячи), победители поднимаются по лестницам подиума. Отдельной призовой зоны на площадке нет.',
+  cam:[8,9,-4],look:[0,4,-34]},
+ {icon:'🚪',name:'Вход в амфитеатр',time:'',color:'#9fd4ff',mark:[0,36],
+  desc:'Южный павильон: гости поднимаются на обход и спускаются в партер. Отсюда же — отдельный подъём на VIP-галерею.',
+  cam:[0,15,64],look:[0,4,38]},
+ {icon:'🎤',name:'Сцена',time:'Начало · перерыв',color:'#9fd4ff',mark:[0,-24],
+  desc:'Полукруглый подиум с балюстрадами. Приветствие ФФТ и Coca-Cola, опрос «За кого болеем?», в перерыве — активности с футболистами и викторина с призами.',
+  cam:[10,9,-2],look:[0,4,-34]},
+ {icon:'📺',name:'LED-экран на сцене',time:'Весь матч',color:'#6fb6ff',
+  desc:'Экран стоит на сцене на несущей раме. Трансляция финала; во время водопоев — тихая викторина, в перерыве — викторина через приложение с призами.',
+  cam:[0,9,-6],look:[0,8,-40]},
+ {icon:'💧',name:'Водопой 1 · раздача воды',time:'Cooling break · 1-й тайм',color:'#6fb6ff',mark:[-40,0],
+  desc:'«Водопой» — перерыв внутри тайма, а не точка на площадке. Команда волонтёров в форме Coca-Cola дежурит за западным проходом и в момент перерыва проходит по рядам с водой. Партер полностью остаётся под креслами.',
+  cam:[-14,10,8],look:[-40,2,0]},
+ {icon:'💧',name:'Водопой 2 · раздача воды',time:'Cooling break · 2-й тайм',color:'#6fb6ff',mark:[40,-9],
+  desc:'Второй cooling break: волонтёры выходят из восточного прохода с водой, на экране — «Факты о финалах». Кулеры стоят у проходов и не занимают партер.',
+  cam:[14,10,8],look:[40,2,-9]},
+ {icon:'🍕',name:'Фуд-корт партнёров',time:'Весь вечер',color:'#ff6900',mark:[56,13],
+  desc:'Dodo Pizza · Хотдогер · Пайкар — вдоль главной восточной аллеи: гости проходят мимо стендов по пути в чашу.',
+  cam:[70,16,42],look:[56,3,13]},
+ {icon:'📶',name:'NETS Wi-Fi',time:'Весь вечер',color:'#1668e3',mark:[44,-6],
+  desc:'Зона бесплатного Wi-Fi от NETS у восточного прохода — чтобы викторина в приложении работала у всех зрителей.',
+  cam:[66,14,-26],look:[44,4,-6]},
+ {icon:'👑',name:'VIP-галерея',time:'Весь матч',color:'#f5b53f',
+  desc:'10 золотых мест на галерее второго яруса (южная сторона) — прямой вид на сцену и экран, отдельный доступ и обслуживание.',
+  cam:[0,10,12],look:[0,7.5,43]},
+ {icon:'⛲',name:'Пергола · прогулочная зона',time:'До и после',color:'#e8b31f',mark:[-72,9],
+  desc:'Колоннада-пергола с цветниками (как в саду «Ахоруна») — место для прогулок и фото до матча и после розыгрыша.',
+  cam:[-72,26,44],look:[-72,2,9]},
+];
+document.getElementById('zoneCount').textContent=ZONES.length-1;
+const gLabels=new THREE.Group();scene.add(gLabels);
+ZONES.forEach(z=>{
+  if(!z.mark)return;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(3,0.14,10,40),
+    new THREE.MeshBasicMaterial({color:new THREE.Color(z.color)}));
+  ring.rotation.x=Math.PI/2;ring.position.set(z.mark[0],0.12,z.mark[1]);
+  ring.userData.zone=z;gLabels.add(ring);z.ring=ring;
+});
+function addZoneLabel(text,color,x,y,z){const l=makeLabel(text,color,3.4);l.position.set(x,y,z);gLabels.add(l);}
+addZoneLabel('🎟 Главный вход','#ff3a4e',84,9.5,4);
+addZoneLabel('📸 Фотозона · пресс-волл','#f5b53f',68,7.5,18);
+addZoneLabel('💧 Волонтёры · вода','#6fb6ff',-40,6,0);
+addZoneLabel('💧 Волонтёры · вода','#6fb6ff',40,6,-9);
+addZoneLabel('📱 Викторина','#2478d6',24,5.5,20);
+addZoneLabel('📱 Викторина','#2478d6',-24,5.5,20);
+addZoneLabel('🍕 Фуд-корт','#ff6900',56,9,13);
+addZoneLabel('👑 VIP · 10 мест','#f5b53f',0,11.5,43.5);
+addZoneLabel('🎤 Сцена','#9fd4ff',0,7,-26);
+addZoneLabel('⛲ Пергола','#e8b31f',-72,8.5,9);
+
+/* ============ UI ============ */
+const zoneListEl=document.getElementById('zoneList');
+ZONES.forEach(z=>{
+  const d=document.createElement('div');d.className='zoneItem';
+  d.innerHTML='<span class="dot" style="color:'+z.color+';background:'+z.color+'"></span>'+
+    '<span>'+z.icon+' '+z.name+'</span><span class="tm">'+z.time+'</span>';
+  d.onclick=()=>{flyTo(z.cam,z.look);showInfo(z);};
+  zoneListEl.appendChild(d);
+});
+const palEl=document.getElementById('palette');
+let placing=null,ghost=null;
+PALETTE.forEach(p=>{
+  const b=document.createElement('button');b.className='palBtn';
+  b.innerHTML=p.icon+' '+p.name;
+  b.onclick=()=>startPlacing(p,b);
+  palEl.appendChild(b);
+});
+function startPlacing(p,btn){
+  cancelPlacing();deselect();
+  placing={def:p,btn:btn};btn.classList.add('active');
+  ghost=p.build();
+  ghost.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.5;}});
+  ghost.position.set(0,-999,0);scene.add(ghost);
+  document.getElementById('placingTip').classList.add('on');
+}
+function cancelPlacing(){
+  if(ghost){scene.remove(ghost);ghost=null;}
+  if(placing){placing.btn.classList.remove('active');placing=null;}
+  document.getElementById('placingTip').classList.remove('on');
+}
+/* слои карты */
+(function(){
+  const L=[
+    ['Партер — белые кресла',gParterre],
+    ['2-й ярус — оранжевые кресла',gOrange],
+    ['Метки и кольца зон',gLabels],
+  ];
+  const el2=document.getElementById('layers');
+  L.forEach(cfg=>{
+    const lab=document.createElement('label');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;
+    cb.onchange=()=>{cfg[1].visible=cb.checked;};
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+cfg[0]));
+    el2.appendChild(lab);
+  });
+})();
+document.getElementById('camReset').onclick=()=>flyTo([125,85,135],[0,5,0]);
+/* автопрезентация по зонам */
+let tourTimer=null,tourIdx=0;
+function stopTour(){
+  if(tourTimer){clearInterval(tourTimer);tourTimer=null;
+    document.getElementById('tourBtn').textContent='▶️ Автопрезентация';}
+}
+document.getElementById('tourBtn').onclick=()=>{
+  if(tourTimer){stopTour();return;}
+  tourIdx=0;
+  const step=()=>{const z=ZONES[tourIdx%ZONES.length];flyTo(z.cam,z.look);showInfo(z);tourIdx++;};
+  step();tourTimer=setInterval(step,6500);
+  document.getElementById('tourBtn').textContent='⏸ Остановить презентацию';
+};
+renderer.domElement.addEventListener('pointerdown',stopTour);
+renderer.domElement.addEventListener('touchstart',stopTour);
+document.getElementById('layoutReset').onclick=async()=>{
+  try{if(window.storage)await window.storage.delete(SKEY);}catch(e){}
+  location.reload();
+};
+const ic=document.getElementById('infoCard');
+function showInfo(z){
+  document.getElementById('icIcon').textContent=z.icon;
+  document.getElementById('icTitle').textContent=z.name;
+  document.getElementById('icDesc').textContent=z.desc;
+  const t=document.getElementById('icTime');
+  t.style.display=z.time?'inline-block':'none';
+  t.textContent='⏱ '+z.time;
+  ic.classList.add('on');
+}
+document.getElementById('icClose').onclick=()=>ic.classList.remove('on');
+document.getElementById('sbToggle').onclick=()=>document.getElementById('sidebar').classList.toggle('hidden');
+
+/* ============ ВЫБОР / ПЕРЕМЕЩЕНИЕ ============ */
+let selected=null;
+const selRing=new THREE.Mesh(new THREE.TorusGeometry(2.2,0.11,10,36),
+  new THREE.MeshBasicMaterial({color:0xf5b53f}));
+selRing.rotation.x=Math.PI/2;selRing.visible=false;scene.add(selRing);
+const selPanel=document.getElementById('selPanel');
+function select(obj){
+  selected=obj;selRing.visible=true;
+  selRing.position.set(obj.position.x,obj.position.y+0.12,obj.position.z);
+  document.getElementById('selName').textContent=obj.userData.name||'Объект';
+  selPanel.classList.add('on');
+}
+function deselect(){selected=null;selRing.visible=false;selPanel.classList.remove('on');}
+function rotateSel(d){if(selected){selected.rotation.y+=d;scheduleSave();}}
+function deleteSel(){
+  if(!selected)return;
+  if(selected.userData.pi!==undefined)deletedPis.add(selected.userData.pi);
+  scene.remove(selected);
+  const i=movables.indexOf(selected);if(i>-1)movables.splice(i,1);
+  deselect();scheduleSave();
+}
+function dupSel(){
+  if(!selected)return;
+  const src=selected;
+  const def=PALETTE.find(p=>p.id===src.userData.type);
+  const copy=def?def.build():src.clone(true);
+  copy.rotation.y=src.rotation.y;
+  copy.userData={movable:true,type:src.userData.type,name:src.userData.name};
+  copy.position.set(src.position.x+2.2,src.position.y,src.position.z+2.2);
+  scene.add(copy);movables.push(copy);select(copy);scheduleSave();
+}
+document.getElementById('rotL').onclick=()=>rotateSel(15*D2R);
+document.getElementById('rotR').onclick=()=>rotateSel(-15*D2R);
+document.getElementById('delBtn').onclick=deleteSel;
+document.getElementById('dupBtn').onclick=dupSel;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){cancelPlacing();deselect();}
+  if((e.key==='Delete'||e.key==='Backspace')&&selected)deleteSel();
+  if(e.key==='q'||e.key==='Q'||e.key==='й'||e.key==='Й')rotateSel(15*D2R);
+  if(e.key==='e'||e.key==='E'||e.key==='у'||e.key==='У')rotateSel(-15*D2R);
+  const panKeys={'w':[0,1],'W':[0,1],'ц':[0,1],'Ц':[0,1],'s':[0,-1],'S':[0,-1],'ы':[0,-1],'Ы':[0,-1],
+    'a':[-1,0],'A':[-1,0],'ф':[-1,0],'Ф':[-1,0],'d':[1,0],'D':[1,0],'в':[1,0],'В':[1,0],
+    'ArrowUp':[0,1],'ArrowDown':[0,-1],'ArrowLeft':[-1,0],'ArrowRight':[1,0]};
+  const pk=panKeys[e.key];
+  if(pk){
+    e.preventDefault();flyAnim=null;
+    const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+    const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0));
+    const k=Math.max(1.2,orbit.r*0.05);
+    orbit.target.addScaledVector(right,pk[0]*k).addScaledVector(fwd,pk[1]*k);
+    orbit.target.y=Math.max(0,Math.min(32,orbit.target.y));
+    applyOrbit();
+  }
+});
+
+/* ============ УПРАВЛЕНИЕ КАМЕРОЙ И МЫШЬЮ ============ */
+const ray=new THREE.Raycaster();
+const ndc=new THREE.Vector2();
+const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const hitPt=new THREE.Vector3();
+let dragObj=null,dragOff=new THREE.Vector3();
+let pDown=false,pStart={x:0,y:0},moved=false,panMode=false;
+let flyAnim=null;
+function setNDC(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.x=((e.clientX-r.left)/r.width)*2-1;
+  ndc.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(ndc,camera);
+}
+function rootMovable(o){while(o){if(o.userData&&o.userData.movable)return o;o=o.parent;}return null;}
+function groundHit(){return ray.ray.intersectPlane(groundPlane,hitPt)?hitPt:null;}
+const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')return;
+  pDown=true;moved=false;pStart={x:e.clientX,y:e.clientY};
+  panMode=(e.button===2||e.shiftKey);flyAnim=null;
+  setNDC(e);
+  if(placing)return;
+  if(e.button===0&&!panMode){
+    const hits=ray.intersectObjects(movables,true);
+    if(hits.length){
+      const root=rootMovable(hits[0].object);
+      if(root){dragObj=root;select(root);
+        const g=groundHit();if(g)dragOff.subVectors(root.position,g);return;}
+    }
+  }
+});
+el.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch')return;
+  setNDC(e);
+  if(placing&&ghost){const g=groundHit();if(g)ghost.position.set(g.x,0,g.z);return;}
+  if(!pDown)return;
+  const dx=e.clientX-pStart.x,dy=e.clientY-pStart.y;
+  if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+  if(dragObj){
+    const g=groundHit();
+    if(g){dragObj.position.set(g.x+dragOff.x,dragObj.position.y,g.z+dragOff.z);
+      selRing.position.set(dragObj.position.x,dragObj.position.y+0.12,dragObj.position.z);}
+    pStart={x:e.clientX,y:e.clientY};return;
+  }
+  if(panMode){
+    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+    const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    const k=orbit.r*0.0016;
+    orbit.target.addScaledVector(right,-dx*k).addScaledVector(up,dy*k);
+    orbit.target.y=Math.max(0,Math.min(32,orbit.target.y));
+  }else{
+    orbit.theta+=dx*0.0052;
+    orbit.phi=Math.max(0.12,Math.min(1.5,orbit.phi-dy*0.0042));
+  }
+  applyOrbit();pStart={x:e.clientX,y:e.clientY};
+});
+addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch')return;
+  if(placing&&!moved&&e.button===0){
+    setNDC(e);const g=groundHit();
+    if(g&&ghost){
+      const def=placing.def,obj=def.build();
+      obj.position.set(g.x,0,g.z);
+      obj.userData={movable:true,type:def.id,name:def.name};
+      scene.add(obj);movables.push(obj);scheduleSave();
+      if(!e.ctrlKey){cancelPlacing();select(obj);}
+    }
+  }else if(!moved&&!dragObj&&e.button===0){
+    setNDC(e);
+    const rings=gLabels.visible?ZONES.filter(z=>z.ring).map(z=>z.ring):[];
+    const rh=ray.intersectObjects(rings,false);
+    if(rh.length){const z=rh[0].object.userData.zone;flyTo(z.cam,z.look);showInfo(z);}
+    else deselect();
+  }
+  if(dragObj&&moved)scheduleSave();
+  pDown=false;dragObj=null;panMode=false;
+});
+el.addEventListener('contextmenu',e=>{e.preventDefault();if(placing)cancelPlacing();});
+el.addEventListener('dblclick',e=>{
+  setNDC(e);const g=groundHit();
+  if(g)flyAnim={t:0,fromPos:camera.position.clone(),fromT:orbit.target.clone(),
+    toPos:camera.position.clone(),toT:new THREE.Vector3(g.x,2,g.z)};
+});
+el.addEventListener('wheel',e=>{
+  e.preventDefault();flyAnim=null;
+  orbit.r=Math.max(14,Math.min(320,orbit.r*(1+e.deltaY*0.0011)));
+  applyOrbit();
+},{passive:false});
+/* touch */
+const touches=new Map();let lastPinch=null,lastMid=null;
+el.addEventListener('touchstart',e=>{
+  e.preventDefault();flyAnim=null;
+  for(const t of e.changedTouches)touches.set(t.identifier,{x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY});
+  lastPinch=null;lastMid=null;
+},{passive:false});
+el.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const ts=[...e.touches];
+  if(ts.length===1){
+    const t=ts[0],prev=touches.get(t.identifier);
+    if(prev){
+      const dx=t.clientX-prev.x,dy=t.clientY-prev.y;
+      if(placing&&ghost){setNDC(t);const g=groundHit();if(g)ghost.position.set(g.x,0,g.z);}
+      else{
+        orbit.theta+=dx*0.0052;
+        orbit.phi=Math.max(0.12,Math.min(1.5,orbit.phi-dy*0.0042));
+        applyOrbit();
+      }
+      prev.x=t.clientX;prev.y=t.clientY;
+    }
+  }else if(ts.length===2){
+    const d=Math.hypot(ts[0].clientX-ts[1].clientX,ts[0].clientY-ts[1].clientY);
+    const mid={x:(ts[0].clientX+ts[1].clientX)/2,y:(ts[0].clientY+ts[1].clientY)/2};
+    if(lastPinch!==null){
+      orbit.r=Math.max(14,Math.min(320,orbit.r*(lastPinch/d)));
+      const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+      const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+      const k=orbit.r*0.0016;
+      orbit.target.addScaledVector(right,-(mid.x-lastMid.x)*k).addScaledVector(up,(mid.y-lastMid.y)*k);
+      applyOrbit();
+    }
+    lastPinch=d;lastMid=mid;
+  }
+},{passive:false});
+el.addEventListener('touchend',e=>{
+  for(const t of e.changedTouches){
+    const p=touches.get(t.identifier);
+    if(p&&e.touches.length===0&&Math.hypot(t.clientX-p.sx,t.clientY-p.sy)<8){
+      setNDC(t);
+      if(placing&&ghost){
+        const g=groundHit();
+        if(g){const def=placing.def,obj=def.build();
+          obj.position.set(g.x,0,g.z);
+          obj.userData={movable:true,type:def.id,name:def.name};
+          scene.add(obj);movables.push(obj);scheduleSave();cancelPlacing();select(obj);}
+      }else{
+        const hits=ray.intersectObjects(movables,true);
+        if(hits.length){const root=rootMovable(hits[0].object);if(root)select(root);}
+        else{
+          const rings=gLabels.visible?ZONES.filter(z=>z.ring).map(z=>z.ring):[];
+          const rh=ray.intersectObjects(rings,false);
+          if(rh.length){const z=rh[0].object.userData.zone;flyTo(z.cam,z.look);showInfo(z);}
+          else deselect();
+        }
+      }
+    }
+    touches.delete(t.identifier);
+  }
+  lastPinch=null;lastMid=null;
+});
+
+/* ============ FLY-TO / ЦИКЛ ============ */
+function flyTo(camArr,lookArr){
+  flyAnim={t:0,fromPos:camera.position.clone(),fromT:orbit.target.clone(),
+    toPos:new THREE.Vector3(...camArr),toT:new THREE.Vector3(...lookArr)};
+}
+function updateFly(dt){
+  if(!flyAnim)return;
+  flyAnim.t=Math.min(1,flyAnim.t+dt/0.9);
+  const k=1-Math.pow(1-flyAnim.t,3);
+  orbit.target.lerpVectors(flyAnim.fromT,flyAnim.toT,k);
+  const p=new THREE.Vector3().lerpVectors(flyAnim.fromPos,flyAnim.toPos,k);
+  const off=p.clone().sub(orbit.target);
+  orbit.r=off.length();
+  orbit.phi=Math.acos(Math.max(-1,Math.min(1,off.y/orbit.r)));
+  orbit.theta=Math.atan2(off.z,off.x);
+  applyOrbit();
+  if(flyAnim.t>=1)flyAnim=null;
+}
+const clock=new THREE.Clock();let frame=0;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=clock.getDelta();
+  tickX+=120*dt;
+  if((frame++&1)===0)drawScreen();
+  updateFly(dt);
+  selRing.rotation.z+=dt*0.8;
+  renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+/* ---- автосохранение раскладки ---- */
+const SKEY='akhorun-layout-v6';let saveT=null;
+function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(saveLayout,700);}
+async function saveLayout(){
+  try{
+    if(!window.storage)return;
+    const presets=[],added=[];
+    movables.forEach(o=>{
+      const u=o.userData;
+      if(u.pi!==undefined)presets.push({pi:u.pi,x:o.position.x,z:o.position.z,y:o.position.y,ry:o.rotation.y});
+      else if(u.type&&u.type!=='preset')added.push({type:u.type,x:o.position.x,z:o.position.z,ry:o.rotation.y});
+    });
+    await window.storage.set(SKEY,JSON.stringify({presets,added,del:[...deletedPis]}));
+  }catch(e){}
+}
+async function loadLayout(){
+  try{
+    if(!window.storage)return;
+    const res=await window.storage.get(SKEY);
+    if(!res||!res.value)return;
+    const d=JSON.parse(res.value);
+    (d.del||[]).forEach(pi=>{
+      const o=movables.find(m=>m.userData.pi===pi);
+      if(o){scene.remove(o);movables.splice(movables.indexOf(o),1);deletedPis.add(pi);}
+    });
+    (d.presets||[]).forEach(p=>{
+      const o=movables.find(m=>m.userData.pi===p.pi);
+      if(o){o.position.set(p.x,p.y||0,p.z);o.rotation.y=p.ry||0;}
+    });
+    (d.added||[]).forEach(a=>{
+      const def=PALETTE.find(pp=>pp.id===a.type);
+      if(!def)return;
+      const obj=def.build();
+      obj.position.set(a.x,0,a.z);obj.rotation.y=a.ry||0;
+      obj.userData={movable:true,type:def.id,name:def.name};
+      scene.add(obj);movables.push(obj);
+    });
+  }catch(e){}
+}
+loadLayout();
+drawScreen();loop();
+setTimeout(()=>flyTo([100,70,115],[0,5,0]),300);
+})();
+</script>
+</body>
+</html>
